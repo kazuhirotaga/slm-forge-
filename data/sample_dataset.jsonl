@@ -1,0 +1,6 @@
+# SLM Forge サンプルデータセット
+{"instruction": "日本の首都はどこですか？", "output": "日本の首都は東京です。"}
+{"instruction": "1+1は？", "output": "1+1は2です。"}
+{"instruction": "SLMとは何ですか？", "output": "SLM（Small Language Model）は、パラメータ数が少なく、エッジデバイスやローカル環境で動作可能な小規模言語モデルのことです。"}
+{"instruction": "Pythonでリストを逆順にする方法は？", "output": "reversed(list) または list[::-1] を使います。例: reversed([1,2,3]) または [1,2,3][::-1]"}
+{"instruction": "LoRAとは？", "output": "LoRA（Low-Rank Adaptation）は、大規模モデルの全パラメータを更新せず、低ランク行列を追加して効率的にファインチューニングする手法です。"}
