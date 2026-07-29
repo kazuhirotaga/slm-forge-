@@ -85,12 +85,18 @@ async def upload_dataset(
     upload_dir.mkdir(parents=True, exist_ok=True)
     dest = upload_dir / f"{uuid.uuid4().hex}{suffix}"
 
-    content = await file.read()
     max_bytes = settings.max_upload_mb * 1024 * 1024
-    if len(content) > max_bytes:
-        raise HTTPException(400, f"ファイルサイズ上限: {settings.max_upload_mb}MB")
-
-    dest.write_bytes(content)
+    size = 0
+    try:
+        with dest.open("wb") as out:
+            while chunk := await file.read(1024 * 1024):
+                size += len(chunk)
+                if size > max_bytes:
+                    raise HTTPException(400, f"ファイルサイズ上限: {settings.max_upload_mb}MB")
+                out.write(chunk)
+    except HTTPException:
+        dest.unlink(missing_ok=True)
+        raise
 
     try:
         dataset = save_dataset(db, name=name, source_path=dest)
@@ -140,7 +146,7 @@ def create_train_job(payload: TrainJobCreate, db: Session = Depends(get_db)):
     db.commit()
     db.refresh(job)
 
-    job_runner.submit_train(db, job)
+    job_runner.submit_train(job)
     return job
 
 
@@ -167,7 +173,7 @@ def create_export_job(
     db.commit()
     db.refresh(job)
 
-    job_runner.submit_export(db, job, train_job_id)
+    job_runner.submit_export(job, train_job_id)
     return job
 
 
@@ -195,6 +201,21 @@ def delete_dataset(dataset_id: int, db: Session = Depends(get_db)):
     dataset = db.get(Dataset, dataset_id)
     if not dataset:
         raise HTTPException(404, "データセットが見つかりません")
+
+    active_job = (
+        db.query(Job)
+        .filter(
+            Job.dataset_id == dataset_id,
+            Job.status.in_([JobStatus.PENDING, JobStatus.RUNNING]),
+        )
+        .first()
+    )
+    if active_job:
+        raise HTTPException(
+            409,
+            f"データセットは実行中のジョブ (#{active_job.id}) で使用されているため削除できません",
+        )
+
     Path(dataset.file_path).unlink(missing_ok=True)
     db.delete(dataset)
     db.commit()

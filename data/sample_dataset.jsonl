@@ -1,4 +1,3 @@
-# SLM Forge サンプルデータセット
 {"instruction": "日本の首都はどこですか？", "output": "日本の首都は東京です。"}
 {"instruction": "1+1は？", "output": "1+1は2です。"}
 {"instruction": "SLMとは何ですか？", "output": "SLM（Small Language Model）は、パラメータ数が少なく、エッジデバイスやローカル環境で動作可能な小規模言語モデルのことです。"}
